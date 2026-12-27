@@ -45,28 +45,39 @@ public class ProjectActivity extends Activity {
     private void render() {
         list.removeAllViews();
         TextView title = new TextView(this);
-        title.setTextSize(18);
-        title.setPadding(24, 24, 24, 24);
+        title.setTextSize(19);
+        title.setTextColor(Theme.TEXT);
+        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        int pad = Theme.dp(this, 22);
+        title.setPadding(pad, pad, pad, Theme.dp(this, 6));
         list.addView(title);
         if (current == null) {
             title.setText("Project APK");
-            Ui.button(this, list, "+ Buat APK baru", this::create);
+            Ui.fullWidth(Ui.accentButton(this, list, "+ Buat APK baru", this::create));
             File[] all = root().listFiles(File::isDirectory);
-            if (all == null) return;
-            Arrays.sort(all);
-            for (File p : all) Ui.button(this, list, p.getName(), () -> { current = p; render(); });
+            if (all != null) {
+                Arrays.sort(all);
+                for (File p : all) Ui.fullWidth(Ui.button(this, list, "\uD83D\uDCC1 " + p.getName(), () -> { current = p; render(); }));
+            }
         } else {
-            title.setText(current.getName() + "\nKetuk file untuk edit");
+            title.setText(current.getName());
+            TextView hint = new TextView(this);
+            hint.setText("Ketuk file untuk edit");
+            hint.setTextColor(Theme.TEXT_DIM);
+            hint.setTextSize(13);
+            hint.setPadding(pad, 0, pad, Theme.dp(this, 10));
+            list.addView(hint);
             List<File> files = new ArrayList<>();
             collect(current, files);
             Collections.sort(files);
             for (File f : files)
-                Ui.button(this, list, f.getPath().substring(current.getPath().length() + 1),
-                        () -> startActivity(new Intent(this, EditorActivity.class).putExtra("path", f.getPath())));
-            Ui.button(this, list, "+ Tambah file", this::addFile);
-            Ui.button(this, list, "▶ BUILD APK", this::build);
-            Ui.button(this, list, "⬅ Daftar project", () -> { current = null; render(); });
+                Ui.fullWidth(Ui.button(this, list, "\uD83D\uDCC4 " + f.getPath().substring(current.getPath().length() + 1),
+                        () -> startActivity(new Intent(this, EditorActivity.class).putExtra("path", f.getPath()))));
+            Ui.fullWidth(Ui.button(this, list, "+ Tambah file", this::addFile));
+            Ui.fullWidth(Ui.accentButton(this, list, "▶ BUILD APK", this::build));
+            Ui.fullWidth(Ui.button(this, list, "⬅ Daftar project", () -> { current = null; render(); }));
         }
+        Theme.staggerChildren(list);
     }
 
     private static void collect(File dir, List<File> out) {
@@ -81,15 +92,29 @@ public class ProjectActivity extends Activity {
     private void create() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(Theme.card(this));
+        int pad = Theme.dp(this, 20);
+        box.setPadding(pad, pad, pad, Theme.dp(this, 6));
+        TextView title = new TextView(this);
+        title.setText("APK baru");
+        title.setTextColor(Theme.TEXT);
+        title.setTextSize(17);
+        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        title.setPadding(0, 0, 0, Theme.dp(this, 10));
+        box.addView(title);
         EditText name = new EditText(this);
         name.setSingleLine();
         name.setHint("Nama APK, contoh: Aplikasiku");
+        name.setTextColor(Theme.TEXT);
+        name.setHintTextColor(Theme.TEXT_DIM);
         EditText pkg = new EditText(this);
         pkg.setSingleLine();
         pkg.setHint("Package, contoh: com.nama.aplikasi");
+        pkg.setTextColor(Theme.TEXT);
+        pkg.setHintTextColor(Theme.TEXT_DIM);
         box.addView(name);
         box.addView(pkg);
-        new AlertDialog.Builder(this).setTitle("APK baru").setView(box)
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box)
                 .setPositiveButton("Buat", (d, w) -> {
                     String n = name.getText().toString().trim();
                     String p = pkg.getText().toString().trim();
@@ -99,7 +124,10 @@ public class ProjectActivity extends Activity {
                         Ui.show(this, "Package salah", "Jangan pakai kata khusus Java seperti new, int, class");
                     else template(n, p);
                 })
-                .setNegativeButton("Batal", null).show();
+                .setNegativeButton("Batal", null).create();
+        dialog.show();
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        Theme.fadeIn(box);
     }
 
     private void template(String name, String pkg) {

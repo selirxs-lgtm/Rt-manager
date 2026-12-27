@@ -7,6 +7,9 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.*;
 import java.io.*;
 import java.util.*;
@@ -20,13 +23,55 @@ public class MainActivity extends Activity {
     private String filter = "";
     private final List<String> names = new ArrayList<>();
     private final List<String> shown = new ArrayList<>();
-    private ArrayAdapter<String> adapter;
+    private RowAdapter adapter;
     private TextView pathView;
     private Button shizukuButton;
 
     private final Shizuku.OnRequestPermissionResultListener permission = (code, result) -> {
         if (result == PackageManager.PERMISSION_GRANTED) setShizuku(true);
     };
+
+    /** Baris daftar file: ikon + nama berwarna, muncul pelan saat pertama tampil. */
+    private final class RowAdapter extends ArrayAdapter<String> {
+        RowAdapter() { super(MainActivity.this, 0, shown); }
+
+        @Override
+        public View getView(int pos, View convertView, ViewGroup parent) {
+            boolean fresh = convertView == null;
+            LinearLayout row;
+            TextView icon, text;
+            if (fresh) {
+                row = new LinearLayout(MainActivity.this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setBackground(Theme.row(MainActivity.this));
+                int padH = Theme.dp(MainActivity.this, 18), padV = Theme.dp(MainActivity.this, 14);
+                row.setPadding(padH, padV, padH, padV);
+                icon = new TextView(MainActivity.this);
+                icon.setTextSize(18);
+                icon.setPadding(0, 0, Theme.dp(MainActivity.this, 14), 0);
+                text = new TextView(MainActivity.this);
+                text.setTextSize(15);
+                row.addView(icon);
+                row.addView(text);
+                row.setTag(new View[]{icon, text});
+            } else {
+                row = (LinearLayout) convertView;
+                View[] tag = (View[]) row.getTag();
+                icon = (TextView) tag[0];
+                text = (TextView) tag[1];
+            }
+            String name = getItem(pos);
+            boolean folder = name != null && name.endsWith("/");
+            String low = name == null ? "" : name.toLowerCase(Locale.ROOT);
+            boolean apk = low.endsWith(".apk") || low.endsWith(".apks") || low.endsWith(".apkm") || low.endsWith(".xapk");
+            icon.setText(folder ? "\uD83D\uDCC1" : apk ? "\uD83D\uDCE6" : "\uD83D\uDCC4");
+            text.setText(name);
+            text.setTextColor(folder ? Theme.ACCENT : apk ? Theme.APK : Theme.TEXT);
+            if (fresh) Theme.slideFadeIn(row, Math.min(pos, 12) * 20);
+            return row;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -39,14 +84,20 @@ public class MainActivity extends Activity {
         Ui.button(this, bar, "+ Baru", this::create);
         Ui.button(this, bar, "Tempel", this::paste);
         Ui.button(this, bar, "Cari", () -> Ui.ask(this, "Cari nama di folder ini", filter, v -> { filter = v; apply(); }));
-        Ui.button(this, bar, "Buat APK", () -> startActivity(new Intent(this, ProjectActivity.class)));
+        Ui.accentButton(this, bar, "Buat APK", () -> open(new Intent(this, ProjectActivity.class)));
         shizukuButton = Ui.button(this, bar, "Shizuku: mati", this::toggleShizuku);
+        Theme.staggerChildren(bar);
         pathView = new TextView(this);
-        pathView.setPadding(24, 8, 24, 8);
+        pathView.setTextColor(Theme.TEXT_DIM);
+        pathView.setTextSize(13);
+        pathView.setPadding(Theme.dp(this, 20), Theme.dp(this, 10), Theme.dp(this, 20), Theme.dp(this, 10));
         pathView.setOnClickListener(v -> Ui.ask(this, "Buka folder", dir, this::open));
         root.addView(pathView);
         ListView list = new ListView(this);
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, shown);
+        list.setDivider(null);
+        list.setDividerHeight(0);
+        list.setBackgroundColor(Theme.BG);
+        adapter = new RowAdapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> click(shown.get(pos)));
         list.setOnItemLongClickListener((p, v, pos, id) -> { actions(shown.get(pos)); return true; });
@@ -81,6 +132,10 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         handle(i);
+    }
+
+    private void open(Intent i) {
+        startActivity(i);
     }
 
     private void handle(Intent i) {

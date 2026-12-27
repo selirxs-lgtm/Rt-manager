@@ -24,18 +24,25 @@ public class EditorActivity extends Activity {
         super.onCreate(b);
         path = getIntent().getStringExtra("path");
         LinearLayout root = Ui.column(this);
+        LinearLayout bar = Ui.bar(this, root);
         TextView title = new TextView(this);
         title.setText(new File(path).getName());
-        title.setPadding(24, 12, 24, 0);
-        root.addView(title);
-        LinearLayout bar = Ui.bar(this, root);
-        Ui.button(this, bar, "Simpan", () -> save(null));
+        title.setTextColor(Theme.TEXT);
+        title.setTextSize(15);
+        title.setTypeface(title.getTypeface(), Typeface.BOLD);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.setPadding(Theme.dp(this, 4), 0, Theme.dp(this, 16), 0);
+        bar.addView(title);
+        Ui.accentButton(this, bar, "Simpan", () -> save(null));
         Ui.button(this, bar, "Tes error", this::test);
         Ui.button(this, bar, "Cari & ganti", this::replace);
         Ui.button(this, bar, "Ke baris", () -> Ui.ask(this, "Nomor baris", "", this::jump));
+        Theme.staggerChildren(bar);
         editor = new EditText(this);
         editor.setTypeface(Typeface.MONOSPACE);
         editor.setTextSize(13);
+        editor.setTextColor(Theme.TEXT);
+        editor.setBackgroundColor(Theme.BG);
         editor.setGravity(Gravity.TOP | Gravity.START);
         editor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         editor.setSaveEnabled(false);
@@ -84,6 +91,9 @@ public class EditorActivity extends Activity {
         final TextView log = new TextView(this);
         log.setText(Checker.html(text) + "\n");
         log.setTextIsSelectable(true);
+        log.setTextColor(Theme.TEXT_DIM);
+        int pad = Theme.dp(this, 14);
+        log.setPadding(pad, pad, pad, pad);
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -97,12 +107,18 @@ public class EditorActivity extends Activity {
         });
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(Theme.card(this));
+        box.setClipToOutline(true);
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Theme.SURFACE_ALT);
         scroll.addView(log);
         box.addView(web, new LinearLayout.LayoutParams(-1, 700));
         box.addView(scroll, new LinearLayout.LayoutParams(-1, 300));
-        new AlertDialog.Builder(this).setView(box).setPositiveButton("Tutup", null)
-                .setOnDismissListener(d -> web.destroy()).show();
+        AlertDialog d = new AlertDialog.Builder(this).setView(box).setPositiveButton("Tutup", null)
+                .setOnDismissListener(dd -> web.destroy()).create();
+        d.show();
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        Theme.fadeIn(box);
         web.loadDataWithBaseURL(null, text, "text/html", "UTF-8", null);
     }
 
