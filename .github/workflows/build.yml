@@ -1,0 +1,31 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Siapkan android.jar dan aapt2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/src/main/assets app/src/main/jniLibs/arm64-v8a /tmp/tools
+          "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-34"
+          cp "$ANDROID_HOME/platforms/android-34/android.jar" app/src/main/assets/
+          gh release download -R lzhiyong/android-sdk-tools -p '*aarch64*.zip' -D /tmp/tools
+          unzip -o /tmp/tools/*.zip -d /tmp/tools/x
+          cp "$(find /tmp/tools/x -type f -name aapt2 | head -n1)" app/src/main/jniLibs/arm64-v8a/libaapt2.so
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileKu-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
