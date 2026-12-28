@@ -157,6 +157,57 @@ final class Ui {
         Theme.fadeIn(box);
     }
 
+    private static final String[] SWATCHES = {"#FFFFFF", "#000000", "#F5F6FA", "#1B1F27",
+            "#6C5CE7", "#00D9C0", "#2D6CDF", "#27AE60", "#E67E22", "#FF6B6B", "#9B59B6", "#FFB86C"};
+
+    /** Dialog pilih warna: kotak warna siap pakai, atau ketik kode hex sendiri. */
+    static void pickColor(Activity a, String preset, final Text onPick) {
+        LinearLayout box = card(a);
+        box.addView(themedTitle(a, "Pilih warna"));
+        GridLayout grid = new GridLayout(a);
+        grid.setColumnCount(6);
+        int gpad = Theme.dp(a, 20);
+        grid.setPadding(gpad, 0, gpad, Theme.dp(a, 6));
+        final EditText hex = new EditText(a);
+        for (final String c : SWATCHES) {
+            View sw = new View(a);
+            int size = Theme.dp(a, 32), m = Theme.dp(a, 4);
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = size; lp.height = size; lp.setMargins(m, m, m, m);
+            sw.setLayoutParams(lp);
+            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+            d.setColor(Color.parseColor(c));
+            d.setCornerRadius(Theme.dp(a, 8));
+            d.setStroke(Theme.dp(a, 1), 0x40FFFFFF);
+            sw.setBackground(d);
+            sw.setOnClickListener(v -> hex.setText(c));
+            grid.addView(sw);
+        }
+        box.addView(grid);
+        hex.setSingleLine();
+        hex.setText(preset == null ? "#FFFFFF" : preset);
+        hex.setTextColor(Theme.TEXT);
+        hex.setHintTextColor(Theme.TEXT_DIM);
+        hex.setHint("#RRGGBB");
+        int pad = Theme.dp(a, 20);
+        hex.setPadding(pad, Theme.dp(a, 4), pad, pad);
+        box.addView(hex);
+        AlertDialog d = new AlertDialog.Builder(a).setView(box)
+                .setPositiveButton("Pakai", (dd, w) -> {
+                    String v = hex.getText().toString().trim();
+                    try {
+                        Color.parseColor(v);
+                        onPick.ok(v);
+                    } catch (Exception e) {
+                        show(a, "Warna salah", "Pakai format #RRGGBB, contoh #FF8800");
+                    }
+                })
+                .setNegativeButton("Batal", null).create();
+        d.show();
+        styleDialog(d);
+        Theme.fadeIn(box);
+    }
+
     static void menu(Activity a, String title, String[] items, DialogInterface.OnClickListener click) {
         AlertDialog d = new AlertDialog.Builder(a).setTitle(title).setItems(items, click).create();
         d.show();

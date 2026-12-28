@@ -30,6 +30,13 @@ final class Theme {
     static final int DANGER = Color.parseColor("#FF6B6B");
     static final int APK = Color.parseColor("#FFB86C");
 
+    // Warna kategori blok, dipakai di mode blok (BlockActivity)
+    static final int BLOCK_TAMPILAN = Color.parseColor("#2D6CDF");
+    static final int BLOCK_PESAN = Color.parseColor("#9B59B6");
+    static final int BLOCK_VARIABEL = Color.parseColor("#E67E22");
+    static final int BLOCK_KONTROL = Color.parseColor("#27AE60");
+    static final int BLOCK_LAINNYA = Color.parseColor("#636E72");
+
     static int dp(Activity a, int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, a.getResources().getDisplayMetrics());
     }
@@ -48,6 +55,16 @@ final class Theme {
 
     static android.graphics.drawable.Drawable card(Activity a) {
         return rounded(SURFACE, 16, a);
+    }
+
+    /** Latar baris blok: kartu gelap dengan garis tipis warna kategori di kiri. */
+    static android.graphics.drawable.Drawable blockRow(Activity a, int categoryColor) {
+        GradientDrawable fill = rounded(SURFACE_ALT, 12, a);
+        GradientDrawable stroke = rounded(SURFACE_ALT, 12, a);
+        stroke.setStroke(Math.max(1, (int) (2 * a.getResources().getDisplayMetrics().density)), categoryColor);
+        android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{fill, stroke});
+        return new RippleDrawable(ColorStateList.valueOf(0x30FFFFFF), layer, null);
     }
 
     static android.graphics.drawable.Drawable row(Activity a) {

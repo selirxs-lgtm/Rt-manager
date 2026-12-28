@@ -72,7 +72,7 @@ public class ProjectActivity extends Activity {
             Collections.sort(files);
             for (File f : files)
                 Ui.fullWidth(Ui.button(this, list, "\uD83D\uDCC4 " + f.getPath().substring(current.getPath().length() + 1),
-                        () -> startActivity(new Intent(this, EditorActivity.class).putExtra("path", f.getPath()))));
+                        () -> openFile(f)));
             Ui.fullWidth(Ui.button(this, list, "+ Tambah file", this::addFile));
             Ui.fullWidth(Ui.accentButton(this, list, "▶ BUILD APK", this::build));
             Ui.fullWidth(Ui.button(this, list, "⬅ Daftar project", () -> { current = null; render(); }));
@@ -80,12 +80,30 @@ public class ProjectActivity extends Activity {
         Theme.staggerChildren(list);
     }
 
+    private void openFile(File f) {
+        String rel = f.getPath().substring(current.getPath().length() + 1);
+        if (rel.equals("res/layout/main.xml")) {
+            Ui.menu(this, "Buka dengan", new String[]{"Mode Desain (susun seret)", "Mode Ketik (teks XML)"}, (d, w) -> {
+                if (w == 0) startActivity(new Intent(this, DesignerActivity.class).putExtra("path", f.getPath()));
+                else startActivity(new Intent(this, EditorActivity.class).putExtra("path", f.getPath()));
+            });
+        } else if (f.getName().equals("MainActivity.java")) {
+            Ui.menu(this, "Buka dengan", new String[]{"Mode Blok (susun blok)", "Mode Ketik (teks Java)"}, (d, w) -> {
+                if (w == 0) startActivity(new Intent(this, BlockActivity.class)
+                        .putExtra("project", current.getPath()).putExtra("mainJava", f.getPath()));
+                else startActivity(new Intent(this, EditorActivity.class).putExtra("path", f.getPath()));
+            });
+        } else {
+            startActivity(new Intent(this, EditorActivity.class).putExtra("path", f.getPath()));
+        }
+    }
+
     private static void collect(File dir, List<File> out) {
         File[] children = dir.listFiles();
         if (children == null) return;
         for (File f : children) {
             if (f.isDirectory()) collect(f, out);
-            else if (!f.getName().endsWith(".apk") && !f.getName().endsWith(".idsig")) out.add(f);
+            else if (!f.getName().endsWith(".apk") && !f.getName().endsWith(".idsig") && !f.getName().equals("blocks.json")) out.add(f);
         }
     }
 
@@ -145,20 +163,34 @@ public class ProjectActivity extends Activity {
                     + "                <category android:name=\"android.intent.category.LAUNCHER\" />\n"
                     + "            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n");
             put(dir, "res/values/strings.xml", "<resources>\n    <string name=\"app_name\">" + name + "</string>\n</resources>\n");
-            put(dir, "res/layout/main.xml", "<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n"
-                    + "    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\"\n"
-                    + "    android:gravity=\"center\"\n    android:orientation=\"vertical\">\n\n"
-                    + "    <TextView\n        android:id=\"@+id/teks\"\n        android:layout_width=\"wrap_content\"\n"
-                    + "        android:layout_height=\"wrap_content\"\n        android:text=\"Halo!\"\n"
-                    + "        android:textSize=\"24sp\" />\n</LinearLayout>\n");
+
+            File layoutFile = new File(dir, "res/layout/main.xml");
+            layoutFile.getParentFile().mkdirs();
+            LayoutXml.Doc ld = new LayoutXml.Doc();
+            ld.background = "#121212";
+            Comp teks = new Comp("TextView", "teks", 120, 260);
+            teks.text = "Halo!";
+            teks.textSize = 24;
+            teks.textColor = "#FFFFFF";
+            ld.comps.add(teks);
+            LayoutXml.save(layoutFile, ld);
+
             put(dir, "java/" + pkg.replace('.', '/') + "/MainActivity.java", "package " + pkg + ";\n\n"
-                    + "import android.app.Activity;\nimport android.os.Bundle;\n\n"
-                    + "public class MainActivity extends Activity {\n    @Override\n"
-                    + "    protected void onCreate(Bundle b) {\n        super.onCreate(b);\n"
-                    + "        setContentView(R.layout.main);\n    }\n}\n");
+                    + "import android.app.Activity;\nimport android.os.Bundle;\nimport android.view.View;\nimport android.widget.*;\n\n"
+                    + "public class MainActivity extends Activity {\n"
+                    + "    // BLOCK:VARS:BEGIN\n    // BLOCK:VARS:END\n\n"
+                    + "    @Override\n    protected void onCreate(Bundle b) {\n        super.onCreate(b);\n"
+                    + "        setContentView(R.layout.main);\n"
+                    + "        // BLOCK:onCreate:BEGIN\n        // BLOCK:onCreate:END\n    }\n"
+                    + "    // BLOCK:METHODS:BEGIN\n    // BLOCK:METHODS:END\n}\n");
+
+            BlocksDoc bd = new BlocksDoc();
+            bd.events.put("onCreate", new ArrayList<>());
+            bd.save(dir);
+
             current = dir;
             render();
-        } catch (IOException e) {
+        } catch (Exception e) {
             Ui.show(this, "Gagal", e.getMessage() + "\nPastikan izin akses semua file sudah aktif.");
         }
     }
